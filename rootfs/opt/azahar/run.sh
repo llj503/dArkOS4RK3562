@@ -241,6 +241,9 @@ export SDL_GAMECONTROLLERCONFIG="1900a4dd726b333536322d6a6f797300,rk3562-joystic
 # Qt 焦点；置位后由内置默认实现应答（标准 Mii、无软键盘）。
 export AZAHAR_NO_QT_APPLETS=1
 
+# run.sh 以 root 运行：确保 KILLIT 归 ark 所有，否则 Dolphin/PPSSPP 等以 ark
+# 运行的启动器无法写入进程名，双 S 退出会杀错进程。
+install -o ark -g ark -m 0666 /dev/null /home/ark/.config/KILLIT 2>/dev/null || true
 echo "VAR=azahar-qt" > /home/ark/.config/KILLIT
 systemctl restart killer_daemon.service >/dev/null 2>&1 || true
 

@@ -238,6 +238,9 @@ restore_brightness
 
 # Select+Start kills the emulator; the EXIT trap then brings ES back.
 # CMake names the executable Vita3K (OUTPUT_NAME), so that is the process name.
+# PSV 会话以 root 运行：确保 KILLIT 归 ark 所有，避免后续以 ark 运行的
+# Dolphin/PPSSPP 等启动器写不进去、双 S 退出杀错进程。
+install -o ark -g ark -m 0666 /dev/null /home/ark/.config/KILLIT 2>/dev/null || true
 echo "VAR=Vita3K" > /home/ark/.config/KILLIT
 
 # Weston/libinput refuses gamepads ("device is a joystick or a gamepad,
