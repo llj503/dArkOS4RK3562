@@ -1,0 +1,27 @@
+[Wiimote1]
+Device = evdev/0/rk3562-joystick
+Buttons/A = `evdev/0/rk3562-joystick:NORTH`
+Buttons/B = `evdev/0/rk3562-joystick:WEST`
+Buttons/1 = `evdev/0/rk3562-joystick:SOUTH`
+Buttons/2 = `evdev/0/rk3562-joystick:EAST`
+Buttons/- = `evdev/0/rk3562-joystick:SELECT`
+Buttons/+ = `evdev/0/rk3562-joystick:START`
+Buttons/Home = ``
+D-Pad/Up = `evdev/0/rk3562-joystick:DPAD_UP`
+D-Pad/Down = `evdev/0/rk3562-joystick:DPAD_DOWN`
+D-Pad/Left = `evdev/0/rk3562-joystick:DPAD_LEFT`
+D-Pad/Right = `evdev/0/rk3562-joystick:DPAD_RIGHT`
+IR/Up = `evdev/0/rk3562-joystick:Axis 3+`
+IR/Down = `evdev/0/rk3562-joystick:Axis 3-`
+IR/Left = `evdev/0/rk3562-joystick:Axis 2-`
+IR/Right = `evdev/0/rk3562-joystick:Axis 2+`
+Tilt/Modifier = `evdev/0/rk3562-joystick:TL`
+Tilt/Forward = `evdev/0/rk3562-joystick:DPAD_UP`
+Tilt/Backward = `evdev/0/rk3562-joystick:DPAD_DOWN`
+Tilt/Left = `evdev/0/rk3562-joystick:DPAD_LEFT`
+Tilt/Right = `evdev/0/rk3562-joystick:DPAD_RIGHT`
+Shake/X = `evdev/0/rk3562-joystick:TR`
+Shake/Y = `evdev/0/rk3562-joystick:TR`
+Shake/Z = `evdev/0/rk3562-joystick:TR`
+Extension = None
+Options/Sideways Wiimote = True
