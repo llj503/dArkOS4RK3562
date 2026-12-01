@@ -204,10 +204,10 @@ for key, button in {
     "button_b": 1,
     "button_x": 2,
     "button_y": 3,
-    "button_up": 26,
-    "button_down": 27,
-    "button_left": 28,
-    "button_right": 29,
+    "button_up": 11,
+    "button_down": 12,
+    "button_left": 13,
+    "button_right": 14,
     "button_l": 9,
     "button_r": 10,
     "button_start": 6,
@@ -236,7 +236,7 @@ PY
 chown ark:ark "$DATA/config/azahar-emu" "$DATA/config/azahar-emu/custom" "$CFG" 2>/dev/null || true
 
 # Azahar 的 SDL 直接读 evdev；Weston/libinput 会忽略手柄，不需要 uinput 映射器。
-export SDL_GAMECONTROLLERCONFIG="1900a4dd726b333536322d6a6f797300,rk3562-joystick,a:b1,b:b0,x:b2,y:b3,back:b8,start:b9,guide:b10,misc1:b17,leftstick:b11,rightstick:b12,dpup:b26,dpdown:b27,dpleft:b28,dpright:b29,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
+export SDL_GAMECONTROLLERCONFIG="1900a4dd726b333536322d6a6f797300,rk3562-joystick,a:b1,b:b0,x:b2,y:b3,back:b8,start:b9,guide:b10,misc1:b17,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
 # Mii 选择器 / 软件键盘是独立的 Qt 对话框，kiosk 里没有鼠标键盘，手柄也到不了
 # Qt 焦点；置位后由内置默认实现应答（标准 Mii、无软键盘）。
 export AZAHAR_NO_QT_APPLETS=1
@@ -286,10 +286,18 @@ if [ "$VK_DRIVER" = "malisx2" ]; then
     fi
 fi
 
+# 跟随 ES 语言：进入前读取 EmulationStation 的语言设置，交给 OSD 决定界面语言
+# （与 ps2.sh 同一套判定，不依赖 OSD 自己的 osd.ini）。
+if grep -q '<string name="Language" value="zh-CN" />' /home/ark/.emulationstation/es_settings.cfg 2>/dev/null; then
+    AZAHAR_OSD_LANG=zh
+else
+    AZAHAR_OSD_LANG=en
+fi
+
 runuser -u ark -- env \
     HOME=/home/ark USER=ark LOGNAME=ark \
     XDG_RUNTIME_DIR="$RTDIR" WAYLAND_DISPLAY="$SOCK" \
-    QT_QPA_PLATFORM=wayland \
+    QT_QPA_PLATFORM=wayland AZAHAR_OSD_LANG="$AZAHAR_OSD_LANG" \
     XDG_DATA_HOME="$DATA/share" XDG_CONFIG_HOME="$DATA/config" XDG_CACHE_HOME="$DATA/cache" \
     LD_LIBRARY_PATH="$B/libs:/usr/local/lib" QT_PLUGIN_PATH="$B/qt-plugins" \
     FONTCONFIG_FILE="$B/fonts.conf" LD_PRELOAD="$WL_CLIENT" \
