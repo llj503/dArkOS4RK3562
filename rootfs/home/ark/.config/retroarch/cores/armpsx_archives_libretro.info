@@ -1,6 +1,6 @@
 display_name = "Sony - PlayStation (armPSX Archives)"
 authors = "Magnominus"
-supported_extensions = "zip|7z|cue|chd|ccd|pbp|ecm|mds|m3u|exe"
+supported_extensions = "zip|7z|img|iso|cue|chd|ccd|pbp|ecm|mds|m3u|exe"
 corename = "armPSX Archives"
 manufacturer = "Sony"
 categories = "Emulator"
