@@ -27,6 +27,15 @@ fi
 
 export DOLPHIN_ROTATE="${SCREEN_ROTATION:-0}"
 
+# Follow ES language (same logic as ps2.sh): zh-CN entry -> Chinese, else English.
+if grep -q '<string name="Language" value="zh-CN" />' /home/ark/.emulationstation/es_settings.cfg 2>/dev/null; then
+  export LANG=zh_CN.UTF-8
+  export LC_ALL=zh_CN.UTF-8
+else
+  export LANG=en_US.UTF-8
+  export LC_ALL=en_US.UTF-8
+fi
+
 [ -x "$APP" ] || { echo "DOLPHIN: missing $APP"; sleep 5; exit 1; }
 
 # ROM 所在分区 (roms / roms2), 与 dreamcast.sh 同一判定
