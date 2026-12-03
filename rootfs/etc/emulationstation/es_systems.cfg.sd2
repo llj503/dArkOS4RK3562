@@ -2574,7 +2574,11 @@
     <fullname>krkr2</fullname>  
     <path>/roms2/krkr2/</path>  
     <extension>.xp3 .XP3</extension>  
-    <command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /opt/krkr2-next/start_krkr.sh %ROM%; sudo perfnorm</command>  
+    <command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/krkr2.sh %EMULATOR% %ROM%; sudo perfnorm</command>
+    <emulators>
+      <emulator name="krkr2-sdl3"></emulator>
+      <emulator name="krkr2-next"></emulator>
+    </emulators>  
     <platform>krkr2</platform>  
     <theme>krkr2</theme>  
     <manufacturer>krkr2</manufacturer>  
