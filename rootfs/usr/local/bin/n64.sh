@@ -132,6 +132,15 @@ elif [[ $1 == "standalone-GlideN64" ]]; then
     res="${ricewidthhack}x${riceheighthack}"
   fi    
   /opt/mupen64plus/mupen64plus --set Video-GLideN64[ThreadedVideo]=True --set Video-GLideN64[UseNativeResolutionFactor]=1 --set Video-GLideN64[AspectRatio]=1 --resolution "${xres}x${yres}" --plugindir /opt/mupen64plus --gfx mupen64plus-video-GLideN64.so --corelib /opt/mupen64plus/libmupen64plus.so.2 --datadir /opt/mupen64plus "$game"
+
+elif [[ $1 == "standalone-pow2" ]]; then
+  if grep -q '<string name="Language" value="zh-CN" />' /home/ark/.emulationstation/es_settings.cfg 2>/dev/null; then
+    LANG=zh_CN.UTF-8
+  else
+    LANG=en_US.UTF-8
+  fi
+  export LANG
+  /opt/mupen64plus-pow2/mupen64plus-pow2 "$game"
 else
   /usr/local/bin/"$1" -L /home/ark/.config/"$1"/cores/"$2"_libretro.so "$3"
 fi

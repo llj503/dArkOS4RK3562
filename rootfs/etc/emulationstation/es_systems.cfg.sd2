@@ -1312,7 +1312,9 @@
       </emulator>  
       <emulator name="standalone-Rice"></emulator>  
       <emulator name="standalone-Glide64mk2"></emulator>  
-      <emulator name="standalone-GlideN64"></emulator> 
+      <emulator name="standalone-GlideN64"></emulator>
+			<emulator name="standalone-pow2">
+              </emulator> 
     </emulators>  
     <platform>n64</platform>  
     <theme>n64</theme>  
