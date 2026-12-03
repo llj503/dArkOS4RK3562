@@ -73,6 +73,10 @@ trap 'sudo "$D/scripts/mount_arkos.sh" unmount >/dev/null 2>&1' EXIT
 sudo rm -f "$D/mnt/root/home/ark/.config/retroarch/cores/mametiger_libretro.so" \
            "$D/mnt/root/home/ark/.config/retroarch/cores/mametiger_libretro.info"
 
+# Flycast 的配置不允许随镜像带旋转/旧键: 基线镜像里的 emu.cfg 会覆盖模板。
+# 同步阶段直接删掉它, 让 launcher 使用 /opt/flycastsa/emu.cfg.template 的默认值。
+sudo rm -rf "$D/mnt/root/home/ark/.config/flycast"
+
 # freej2me 独立版迁到 /opt/freej2mesa, 清掉早期放在 freej2me_files 的重复文件
 sudo rm -f "$D/mnt/root/usr/local/bin/freej2me_files/freej2me-sdl.jar" \
            "$D/mnt/root/usr/local/bin/freej2me_files/sdl_interface" \
