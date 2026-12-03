@@ -2095,10 +2095,12 @@
     <path>/roms/psp/</path>  
     <extension>.chd .CHD .cso .CSO .iso .ISO .pbp .PBP</extension>  
     <command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/ppsspp.sh %EMULATOR% %ROM%; sudo perfnorm</command>  
-    <emulators> 
-      <emulator name="standalone"></emulator>  
-      <emulator name="retroarch"></emulator>  
+    <emulators>  
+      <emulator name="standalone"></emulator>
+      <emulator name="standalone-vulkan"></emulator>
       <emulator name="standalone-2021"></emulator> 
+      <emulator name="standalone-2021-vulkan"></emulator> 
+      <emulator name="retroarch"></emulator>
     </emulators>  
     <platform>psp</platform>  
     <theme>psp</theme>  
@@ -2112,10 +2114,12 @@
     <path>/roms/pspminis/</path>  
     <extension>.chd .CHD .cso .CSO .iso .ISO .pbp .PBP</extension>  
     <command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/ppsspp.sh %EMULATOR% %ROM%; sudo perfnorm</command>  
-    <emulators> 
-      <emulator name="standalone-vulkan"></emulator>  
-      <emulator name="standalone"></emulator>  
-      <emulator name="retroarch"></emulator> 
+    <emulators>  
+      <emulator name="standalone"></emulator>
+      <emulator name="standalone-vulkan"></emulator>
+      <emulator name="standalone-2021"></emulator> 
+      <emulator name="standalone-2021-vulkan"></emulator> 
+      <emulator name="retroarch"></emulator>
     </emulators>  
     <platform>psp</platform>  
     <theme>pspminis</theme>  

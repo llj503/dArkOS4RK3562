@@ -10,7 +10,7 @@ rm /home/ark/.config/ppsspp
 
 ln -sf /$directory/psp/ppsspp/ /home/ark/.config/
 
-if  [[ $1 == "standalone" ]]; then
+if  [[ $1 == "standalone" ]]  || [[ $1 == "standalone-vulkan" ]]; then
   if  [[ ! -d "/$directory/psp/ppsspp" ]]; then
     cp -rf /opt/ppsspp/backupforromsfolder/ppsspp /$directory/psp
   fi
@@ -28,10 +28,15 @@ if  [[ $1 == "standalone" ]]; then
   # stale counter and silently drops all settings changes.  Wipe it pre-launch.
   sudo rm -f /dev/shm/PPSSPP_ID
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+  if [[ $1 == "standalone-vulkan" ]]; then
+   sed -i '/^GraphicsBackend =/c\GraphicsBackend = 3 (VULKAN)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+  else
+   sed -i '/^GraphicsBackend =/c\GraphicsBackend = 0 (OPENGL)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+  fi
   /opt/ppsspp/PPSSPPSDL --xres 1280 --yres 720 "$2"
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl
   sudo systemctl stop killer_daemon.service
-elif [[ $1 == "standalone-2021" ]]; then
+elif [[ $1 == "standalone-2021" ]] || [[ $1 == "standalone-2021-vulkan" ]]; then
   if  [[ ! -d "/$directory/psp/ppsspp" ]]; then
     cp -rf /opt/ppsspp/backupforromsfolder/ppsspp /$directory/psp
   fi
@@ -46,6 +51,11 @@ elif [[ $1 == "standalone-2021" ]]; then
   sudo systemctl restart killer_daemon.service
   sudo rm -f /dev/shm/PPSSPP_ID
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+  if [[ $1 == "standalone-2021-vulkan" ]]; then
+   sed -i '/^GraphicsBackend =/c\GraphicsBackend = 3 (VULKAN)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+  else
+   sed -i '/^GraphicsBackend =/c\GraphicsBackend = 0 (OPENGL)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+  fi
   /opt/ppsspp-2021/PPSSPPSDL --fullscreen "$2"
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl
   sudo systemctl stop killer_daemon.service
