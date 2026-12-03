@@ -363,6 +363,8 @@ apply_es_setting() {
     if [[ -f "$target" ]]; then
       if [[ -f /home/ark/.config/.cn ]]; then
         sed -i 's|name="Language" value="[^"]*"|name="Language" value="zh-CN"|' "$target" 2>/dev/null || true
+        sudo rm -f /etc/localtime || true
+        ln -sf "/usr/share/zoneinfo/Asia/Shanghai" /etc/localtime || true
       else
         sed -i 's|name="Language" value="[^"]*"|name="Language" value="en"|' "$target" 2>/dev/null || true
       fi
@@ -561,6 +563,24 @@ write_quirks_stamp() {
   echo "$DEVICE_NAME:rot$SCREEN_ROTATION" > "$QUIRKS_STAMP" 2>/dev/null || true
 }
 
+first_es_conf() {
+  local es_file="/home/ark/.emulationstation/es_settings.cfg"
+
+  for entry in \
+    'ClockScreensaverStyle|analog' \
+    'ScreenSaverBehavior|clock'
+  do
+    local name="${entry%%|*}"
+    local value="${entry#*|}"
+
+    if grep -q "name=\"$name\"" "$es_file"; then
+        sed -i "/name=\"$name\"/s|value=\"[^\"]*\"|value=\"$value\"|" "$es_file"
+    else
+        sed -i "/<\/resources>/i\\    <string name=\"$name\" value=\"$value\" />" "$es_file"
+    fi
+  done
+}
+
 main() {
   local first_boot="no"
   [[ ! -f "$CONSOLE_FILE" ]] && first_boot="yes"
@@ -599,6 +619,7 @@ main() {
     msg "First boot (or quirks pending), device=$DEVICE_NAME"
     apply_all_quirks
     apply_fc_cache
+    first_es_conf
     write_quirks_stamp
     msg "Running depmod -a"
     depmod -a 2>/dev/null || true
