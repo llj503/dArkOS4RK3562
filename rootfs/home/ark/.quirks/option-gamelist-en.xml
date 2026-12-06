@@ -57,6 +57,14 @@
 		<name>Unmount USB Drive</name>
 	</game>
 	<game>
+		<path>./Switch to HDMI.sh</path>
+		<name>Switch Display: HDMI (TV, reboot)</name>
+	</game>
+	<game>
+		<path>./Switch to Panel.sh</path>
+		<name>Switch Display: Internal Panel (reboot)</name>
+	</game>
+	<game>
 		<path>./Advanced/Backup dArkOS Settings.sh</path>
 		<name>Backup dArkOS Settings</name>
 	</game>

@@ -57,6 +57,14 @@
 		<name>卸载 U 盘</name>
 	</game>
 	<game>
+		<path>./Switch to HDMI.sh</path>
+		<name>切换显示：HDMI 大屏（电视，重启生效）</name>
+	</game>
+	<game>
+		<path>./Switch to Panel.sh</path>
+		<name>切换显示：内屏（掌机，重启生效）</name>
+	</game>
+	<game>
 		<path>./Advanced/Backup dArkOS Settings.sh</path>
 		<name>备份 dArkOS 设置</name>
 	</game>

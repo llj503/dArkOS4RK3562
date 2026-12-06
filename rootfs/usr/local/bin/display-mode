@@ -1,0 +1,54 @@
+#!/bin/sh
+# Switch display mode for the CURRENT device (name from /boot/.console).
+#   hdmi  -> /boot/rk3562-<dev>-hdmi.dtb  + HDMI audio template
+#   panel -> /boot/rk3562-<dev>-panel.dtb + panel audio template
+# The active slot /boot/rk3562-<dev>.dtb is overwritten; extlinux FDT keeps
+# pointing at the slot, and extlinux.conf is regenerated from conf.d/<dev>.conf
+# (HDMI mode tweaks video=1920x1080@60 and fbcon rotate 0; reboot to apply).
+DEV=$(tr -d '\r\n' < /boot/.console 2>/dev/null)
+if [ -z "$DEV" ]; then
+    echo "display-mode: /boot/.console not found"; exit 1
+fi
+SLOT="/boot/rk3562-$DEV.dtb"
+HDMI_DTB="/boot/rk3562-$DEV-hdmi.dtb"
+PANEL_DTB="/boot/rk3562-$DEV-panel.dtb"
+CONF="/boot/extlinux/conf.d/$DEV.conf"
+AUDIO_HDMI=/home/ark/.asoundrchdmi
+AUDIO_PANEL=/home/ark/.asoundrcbak
+
+set_audio() {
+    [ -f "$1" ] || return 0
+    cp "$1" /home/ark/.asoundrc
+    chown ark:ark /home/ark/.asoundrc 2>/dev/null || true
+}
+
+regen_extlinux() {  # $1=video mode, $2=fbcon rotate (HDMI mode only)
+    [ -f "$CONF" ] || return 0
+    cp "$CONF" /boot/extlinux/extlinux.conf
+    sed -i "s|video=HDMI-A-1:[0-9x@]*|video=HDMI-A-1:$1|; s|fbcon=rotate:[0-9]|fbcon=rotate:$2|" \
+        /boot/extlinux/extlinux.conf
+}
+
+case "$1" in
+  hdmi)
+    [ -f "$HDMI_DTB" ] || { echo "display-mode: missing $HDMI_DTB"; exit 1; }
+    cp "$HDMI_DTB" "$SLOT" || exit 1
+    set_audio "$AUDIO_HDMI"
+    regen_extlinux "1920x1080@60" "0"
+    echo hdmi > /boot/.display_mode
+    sync
+    echo "HDMI mode set for $DEV (reboot to apply)"
+    ;;
+  panel)
+    [ -f "$PANEL_DTB" ] || { echo "display-mode: missing $PANEL_DTB"; exit 1; }
+    cp "$PANEL_DTB" "$SLOT" || exit 1
+    set_audio "$AUDIO_PANEL"
+    [ -f "$CONF" ] && cp "$CONF" /boot/extlinux/extlinux.conf
+    echo panel > /boot/.display_mode
+    sync
+    echo "Panel mode set for $DEV (reboot to apply)"
+    ;;
+  *)
+    echo "usage: display-mode hdmi|panel"; exit 1
+    ;;
+esac

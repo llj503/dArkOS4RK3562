@@ -1,5 +1,22 @@
 #!/bin/bash
 
+# 显示模式相关的 PPSSPP 屏幕旋转：HDMI 模式用横屏(0)，内屏恢复模板值
+ppsspp_display_mode_rotation() {
+  ini="$1"
+  [ -f "$ini" ] || return 0
+  mode=$(cat /boot/.display_mode 2>/dev/null)
+  if [ "$mode" = "hdmi" ]; then
+    inner=0
+  else
+    inner=$(grep -m1 '^InternalScreenRotation' /opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl 2>/dev/null | awk '{print $3}')
+    inner=${inner:-1}
+  fi
+  sed -i "s/^InternalScreenRotation = .*/InternalScreenRotation = $inner/" "$ini"
+  if [ "$mode" = "hdmi" ]; then
+    sed -i 's/^GraphicsBackend =.*/GraphicsBackend = 3 (VULKAN)/' "$ini"
+  fi
+}
+
 directory=$(dirname "$2" | cut -d "/" -f2)
 
 if [[ ! -d "/$directory/psp/ppsspp" ]]; then
@@ -30,8 +47,10 @@ if  [[ $1 == "standalone" ]]  || [[ $1 == "standalone-vulkan" ]]; then
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
   if [[ $1 == "standalone-vulkan" ]]; then
    sed -i '/^GraphicsBackend =/c\GraphicsBackend = 3 (VULKAN)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+   ppsspp_display_mode_rotation /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
   else
    sed -i '/^GraphicsBackend =/c\GraphicsBackend = 0 (OPENGL)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+   ppsspp_display_mode_rotation /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
   fi
   /opt/ppsspp/PPSSPPSDL --xres 1280 --yres 720 "$2"
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl
@@ -53,8 +72,10 @@ elif [[ $1 == "standalone-2021" ]] || [[ $1 == "standalone-2021-vulkan" ]]; then
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
   if [[ $1 == "standalone-2021-vulkan" ]]; then
    sed -i '/^GraphicsBackend =/c\GraphicsBackend = 3 (VULKAN)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+   ppsspp_display_mode_rotation /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
   else
    sed -i '/^GraphicsBackend =/c\GraphicsBackend = 0 (OPENGL)' /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
+   ppsspp_display_mode_rotation /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini
   fi
   /opt/ppsspp-2021/PPSSPPSDL --fullscreen "$2"
   cp -f /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini /$directory/psp/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl

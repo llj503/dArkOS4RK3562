@@ -1,9 +1,9 @@
 [Wiimote1]
 Device = SDL/0/rk3562-joystick
-Buttons/A = `SDL/0/rk3562-joystick:Button N`
-Buttons/B = `SDL/0/rk3562-joystick:Button W`
-Buttons/1 = `SDL/0/rk3562-joystick:Button S`
-Buttons/2 = `SDL/0/rk3562-joystick:Button E`
+Buttons/A = `SDL/0/rk3562-joystick:Button S`
+Buttons/B = `SDL/0/rk3562-joystick:Button E`
+Buttons/1 = `SDL/0/rk3562-joystick:Button W`
+Buttons/2 = `SDL/0/rk3562-joystick:Button N`
 Buttons/- = `SDL/0/rk3562-joystick:Back`
 Buttons/+ = `SDL/0/rk3562-joystick:Start`
 Buttons/Home = ``

@@ -58,6 +58,14 @@ detect_device() {
   if [[ -x "$CONSOLE_DETECT" ]]; then
     eval "$("$CONSOLE_DETECT" -s)"
     msg "Device: $DEVICE_NAME, ${SCREEN_WIDTH}x${SCREEN_HEIGHT}, joy=$JOYSTICK_COUNT, hotkey=$HOTKEY_TYPE, rot=$SCREEN_ROTATION, led=$LED_TYPE"
+    # HDMI 显示模式：dtb 槽内容 == {dev}-hdmi.dtb 时横屏不受面板旋转影响。
+    # 旋转基准仍取自 console_detect（按机型），仅 HDMI 模式覆盖为 0。
+    local slot="/boot/rk3562-${DEVICE_NAME}.dtb"
+    local hdmi_dtb="/boot/rk3562-${DEVICE_NAME}-hdmi.dtb"
+    if [[ -f "$slot" && -f "$hdmi_dtb" ]] && cmp -s "$slot" "$hdmi_dtb"; then
+        SCREEN_ROTATION=0
+        msg "Display mode: HDMI (rotation forced to 0)"
+    fi
   else
     warn "console_detect not found, using defaults"
     DEVICE_NAME="r36s"
@@ -668,6 +676,9 @@ main() {
   fi
 
   # ==================== 每次开机 (状态会被重置的项) ====================
+  # SDL 旋转库跟随显示模式（panel/hdmi 切换重启后在此生效；console_detect 提供
+  # 机型基准旋转，HDMI 模式已在 detect_device 中覆盖为 0）
+  apply_sdl_rotation "$SCREEN_ROTATION"
   # 背光/色温的恢复放在 brightness-watch.service 启动时执行 (sysfs/kernel
   # module 参数每次开机都回到默认, 该服务本来就在开机时启动并常驻).
   # gptokeyb (onscripter 的菜单导航) 需要写 uinput

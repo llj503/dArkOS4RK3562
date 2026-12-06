@@ -292,3 +292,18 @@ dtbtools/  PC-side DTB selection tool
 roms/      ROM directory placeholders (real ROMs live on the SD card)
 .github/   CI workflows
 ```
+
+## HDMI 显示输出与音频（2026-12-06）
+
+- **NGP45HT**：HDMI 模式使用 `rockchip,force-connected` 的 rk628 DTB，仅暴露 1920x1080@60；
+  `display-mode {hdmi|panel}` 同时切换 DTB 与 ALSA 模板（dmix 共享、softvol DAC）。
+- **RG52 Mini**：新增 `rk3562-rg52mini-hdmi.dtb`（禁用 DSI/panel/route-dsi、force-connected 单 1080p60 模式）；
+  rk628 的 I2S 改为 **I2S1 M1** 引脚（原 M0 的 LRCK 与 RGB666 的 d5 复用 gpio3_C6，
+  导致 `sai1` probe 失败、HDMI 声卡不注册）。
+- **console_detect** 包装脚本：HDMI 模式下 `-o`/`-s` 上报旋转 0（PPSSPP Vulkan 直出竖屏修复；
+  原版按机型固定返回面板旋转 90）。
+- **PPSSPP 启动器**：按显示模式设置 `InternalScreenRotation`，HDMI 下强制 Vulkan 后端；
+  修正 Wiimote 配置模板落盘文件名（`WiimoteNew.ini`，原来误写到 `Wiimote.ini` 导致按键无效）。
+- **perfmax**：HDMI 模式跳过游戏加载画面（image-viewer/ffplay 与直出应用抢 DRM 会黑屏）。
+- **Dolphin**：Wiimote 的 A/B/1/2 按物理丝印映射（A→Button S、B→Button E、1→W、2→N）。
+- ES「选项」菜单新增「切换显示：HDMI 大屏 / 内屏」；`display-auto.service` 默认停用（手动切换）。

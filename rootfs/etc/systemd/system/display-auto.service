@@ -1,0 +1,12 @@
+[Unit]
+Description=Auto display mode following HDMI cable
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/display-auto.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
