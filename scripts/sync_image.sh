@@ -175,6 +175,15 @@ fi
 sudo rsync -a --chown=1000:1000 --chmod=D0777,F0777 \
   --exclude '/etc' --exclude '*.so.xz' --exclude '*Zone.Identifier*' "$D/rootfs/" "$D/mnt/root/"
 
+# Kodi 22: drop Kodi 21 binary add-ons carried by the base image.
+KODI_ADDONS="$D/mnt/root/opt/kodi/share/kodi/addons"
+sudo rm -rf "$KODI_ADDONS"/audiodecoder.* \
+            "$KODI_ADDONS"/audioencoder.flac "$KODI_ADDONS"/audioencoder.lame \
+            "$KODI_ADDONS"/audioencoder.vorbis "$KODI_ADDONS"/audioencoder.wav \
+            "$KODI_ADDONS"/inputstream.* "$KODI_ADDONS"/peripheral.* \
+            "$KODI_ADDONS"/pvr.* "$KODI_ADDONS"/vfs.* "$KODI_ADDONS"/visualization.* \
+            "$KODI_ADDONS"/service.xbmc.versioncheck
+
 # ScummVM 全引擎二进制 113MB, 超过 GitHub 单文件 100MB 限制: 仓库存 .xz, 同步时解压
 SCUMM_XZ="$D/mnt/root/opt/scummvm/scummvm.xz"
 if [ -f "$SCUMM_XZ" ]; then
