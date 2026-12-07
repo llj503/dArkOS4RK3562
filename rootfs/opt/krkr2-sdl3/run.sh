@@ -7,10 +7,10 @@ ROM="${1:-}"
 [ $# -gt 0 ] && shift
 export LD_LIBRARY_PATH="$DIR/lib:${LD_LIBRARY_PATH:-}"
 export LD_PRELOAD="$DIR/lib/libkrkr2-opengles.so${LD_PRELOAD:+:$LD_PRELOAD}"
-export SDL_VIDEODRIVER=kmsdrm
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-kmsdrm}"
 export SDL_GAMECONTROLLERCONFIG="1900a4dd726b333536322d6a6f797300,rk3562-joystick,a:b1,b:b0,x:b2,y:b3,back:b8,start:b9,guide:b10,misc1:b17,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
 export SDL_VIDEO_EGL_DRIVER=libEGL.so
-export SDL_AUDIODRIVER=alsa
+export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-alsa}"
 export AUDIODEV=default
 [ -f /home/ark/.config/.cn ] && export LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8
 HELPER="$DIR/lib/krkr2-exit-helper"
