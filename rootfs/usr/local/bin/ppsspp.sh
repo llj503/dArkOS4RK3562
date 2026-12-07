@@ -1,20 +1,12 @@
 #!/bin/bash
 
-# 显示模式相关的 PPSSPP 屏幕旋转：HDMI 模式用横屏(0)，内屏恢复模板值
+# 屏幕旋转跟随 console_detect（HDMI 模式已在源码中上报 0）
 ppsspp_display_mode_rotation() {
   ini="$1"
   [ -f "$ini" ] || return 0
-  mode=$(cat /boot/.display_mode 2>/dev/null)
-  if [ "$mode" = "hdmi" ]; then
-    inner=0
-  else
-    inner=$(grep -m1 '^InternalScreenRotation' /opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl 2>/dev/null | awk '{print $3}')
-    inner=${inner:-1}
-  fi
+  inner=$(/usr/local/bin/console_detect -o 2>/dev/null)
+  [ -n "$inner" ] || return 0
   sed -i "s/^InternalScreenRotation = .*/InternalScreenRotation = $inner/" "$ini"
-  if [ "$mode" = "hdmi" ]; then
-    sed -i 's/^GraphicsBackend =.*/GraphicsBackend = 3 (VULKAN)/' "$ini"
-  fi
 }
 
 directory=$(dirname "$2" | cut -d "/" -f2)

@@ -1,50 +1,96 @@
 #!/bin/sh
 # Switch display mode for the CURRENT device (name from /boot/.console).
-#   hdmi  -> /boot/rk3562-<dev>-hdmi.dtb  + HDMI audio template
-#   panel -> /boot/rk3562-<dev>-panel.dtb + panel audio template
-# The active slot /boot/rk3562-<dev>.dtb is overwritten; extlinux FDT keeps
-# pointing at the slot, and extlinux.conf is regenerated from conf.d/<dev>.conf
-# (HDMI mode tweaks video=1920x1080@60 and fbcon rotate 0; reboot to apply).
+# One DTB per board; HDMI mode only changes the kernel command line.
+#   hdmi [1080p|720p|720x480|640x480|960p|1200p]
+#   panel -> original conf.d settings
 DEV=$(tr -d '\r\n' < /boot/.console 2>/dev/null)
-if [ -z "$DEV" ]; then
-    echo "display-mode: /boot/.console not found"; exit 1
-fi
-SLOT="/boot/rk3562-$DEV.dtb"
-HDMI_DTB="/boot/rk3562-$DEV-hdmi.dtb"
-PANEL_DTB="/boot/rk3562-$DEV-panel.dtb"
-CONF="/boot/extlinux/conf.d/$DEV.conf"
-AUDIO_HDMI=/home/ark/.asoundrchdmi
-AUDIO_PANEL=/home/ark/.asoundrcbak
+[ -n "$DEV" ] || { echo "display-mode: /boot/.console not found"; exit 1; }
 
-set_audio() {
-    [ -f "$1" ] || return 0
-    cp "$1" /home/ark/.asoundrc
+BASE_DTB="rk3562-$DEV.dtb"
+CONF="/boot/extlinux/conf.d/$DEV.conf"
+EXTLINUX="/boot/extlinux/extlinux.conf"
+
+[ -f "$CONF" ] || { echo "display-mode: missing $CONF"; exit 1; }
+[ -f "/boot/$BASE_DTB" ] || { echo "display-mode: missing /boot/$BASE_DTB"; exit 1; }
+
+audio_hdmi() {
+    if [ ! -f /home/ark/.asoundrc.panel ]; then
+        cp -f /home/ark/.asoundrc /home/ark/.asoundrc.panel 2>/dev/null || true
+        chown ark:ark /home/ark/.asoundrc.panel 2>/dev/null || true
+    fi
+    cat > /home/ark/.asoundrc <<'EOF'
+# dArkOS HDMI mode (rk628 I2S)
+pcm.!default {
+        type            plug
+        slave.pcm       "hdmi_softvol"
+}
+
+ctl.!default {
+        type            hw
+        card            rockchiphdmirk6
+}
+
+pcm.hdmi_dmix {
+        ipc_key         1026
+        type            dmix
+        slave {
+                pcm "hw:CARD=rockchiphdmirk6,DEV=0"
+                period_time 0
+                period_size 1024
+                buffer_size 4096
+                rate 48000
+                channels 2
+        }
+}
+
+pcm.hdmi_softvol {
+        type            softvol
+        slave {
+                pcm         "hdmi_dmix"
+        }
+        control {
+                name        "DAC"
+                card        rockchiphdmirk6
+        }
+}
+EOF
     chown ark:ark /home/ark/.asoundrc 2>/dev/null || true
 }
 
-regen_extlinux() {  # $1=video mode, $2=fbcon rotate (HDMI mode only)
-    [ -f "$CONF" ] || return 0
-    cp "$CONF" /boot/extlinux/extlinux.conf
-    sed -i "s|video=HDMI-A-1:[0-9x@]*|video=HDMI-A-1:$1|; s|fbcon=rotate:[0-9]|fbcon=rotate:$2|" \
-        /boot/extlinux/extlinux.conf
+audio_panel() {
+    [ -f /home/ark/.asoundrc.panel ] || return 0
+    cp -f /home/ark/.asoundrc.panel /home/ark/.asoundrc
+    chown ark:ark /home/ark/.asoundrc 2>/dev/null || true
 }
 
 case "$1" in
   hdmi)
-    [ -f "$HDMI_DTB" ] || { echo "display-mode: missing $HDMI_DTB"; exit 1; }
-    cp "$HDMI_DTB" "$SLOT" || exit 1
-    set_audio "$AUDIO_HDMI"
-    regen_extlinux "1920x1080@60" "0"
-    echo hdmi > /boot/.display_mode
+    if ! ls /sys/class/drm/card*-HDMI* >/dev/null 2>&1; then
+        echo "display-mode: no HDMI connector on this device"
+        exit 1
+    fi
+    case "${2:-1080p}" in
+      1080p|1920x1080) RES=1920x1080@60 ;;
+      720p|1280x720)   RES=1280x720@60 ;;
+      720x480|480p)    RES=720x480@60 ;;
+      640x480)         RES=640x480@60 ;;
+      960p|1280x960)   RES=1280x960@60 ;;
+      1200p|1600x1200) RES=1600x1200@60 ;;
+      *) echo "display-mode: unknown HDMI resolution: $2"; exit 1 ;;
+    esac
+    cp "$CONF" "$EXTLINUX" || exit 1
+    sed -i "s|FDT /.*|FDT /$BASE_DTB|" "$EXTLINUX"
+    sed -i -E 's/ rk628_hdmi=1//g; s/ video=HDMI-A-1:[^ ]+//g; s/ video=DSI-1:d//g; s/ fbcon=rotate:[0-9]//g' "$EXTLINUX"
+    sed -i "s|^  APPEND |  APPEND rk628_hdmi=1 video=HDMI-A-1:${RES}e video=DSI-1:d fbcon=rotate:0 |" "$EXTLINUX"
+    audio_hdmi
+    rm -f /boot/.display_mode
     sync
-    echo "HDMI mode set for $DEV (reboot to apply)"
+    echo "HDMI $RES set for $DEV (reboot to apply)"
     ;;
   panel)
-    [ -f "$PANEL_DTB" ] || { echo "display-mode: missing $PANEL_DTB"; exit 1; }
-    cp "$PANEL_DTB" "$SLOT" || exit 1
-    set_audio "$AUDIO_PANEL"
-    [ -f "$CONF" ] && cp "$CONF" /boot/extlinux/extlinux.conf
-    echo panel > /boot/.display_mode
+    cp "$CONF" "$EXTLINUX" || exit 1
+    audio_panel
+    rm -f /boot/.display_mode
     sync
     echo "Panel mode set for $DEV (reboot to apply)"
     ;;

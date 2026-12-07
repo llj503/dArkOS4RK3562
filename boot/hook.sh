@@ -58,14 +58,6 @@ detect_device() {
   if [[ -x "$CONSOLE_DETECT" ]]; then
     eval "$("$CONSOLE_DETECT" -s)"
     msg "Device: $DEVICE_NAME, ${SCREEN_WIDTH}x${SCREEN_HEIGHT}, joy=$JOYSTICK_COUNT, hotkey=$HOTKEY_TYPE, rot=$SCREEN_ROTATION, led=$LED_TYPE"
-    # HDMI 显示模式：dtb 槽内容 == {dev}-hdmi.dtb 时横屏不受面板旋转影响。
-    # 旋转基准仍取自 console_detect（按机型），仅 HDMI 模式覆盖为 0。
-    local slot="/boot/rk3562-${DEVICE_NAME}.dtb"
-    local hdmi_dtb="/boot/rk3562-${DEVICE_NAME}-hdmi.dtb"
-    if [[ -f "$slot" && -f "$hdmi_dtb" ]] && cmp -s "$slot" "$hdmi_dtb"; then
-        SCREEN_ROTATION=0
-        msg "Display mode: HDMI (rotation forced to 0)"
-    fi
   else
     warn "console_detect not found, using defaults"
     DEVICE_NAME="r36s"

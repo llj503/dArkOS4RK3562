@@ -293,17 +293,28 @@ roms/      ROM directory placeholders (real ROMs live on the SD card)
 .github/   CI workflows
 ```
 
-## HDMI 显示输出与音频（2026-12-06）
+## HDMI 显示输出（2026-12-06，单 DTB）
 
-- **NGP45HT**：HDMI 模式使用 `rockchip,force-connected` 的 rk628 DTB，仅暴露 1920x1080@60；
-  `display-mode {hdmi|panel}` 同时切换 DTB 与 ALSA 模板（dmix 共享、softvol DAC）。
-- **RG52 Mini**：新增 `rk3562-rg52mini-hdmi.dtb`（禁用 DSI/panel/route-dsi、force-connected 单 1080p60 模式）；
-  rk628 的 I2S 改为 **I2S1 M1** 引脚（原 M0 的 LRCK 与 RGB666 的 d5 复用 gpio3_C6，
-  导致 `sai1` probe 失败、HDMI 声卡不注册）。
-- **console_detect** 包装脚本：HDMI 模式下 `-o`/`-s` 上报旋转 0（PPSSPP Vulkan 直出竖屏修复；
-  原版按机型固定返回面板旋转 90）。
-- **PPSSPP 启动器**：按显示模式设置 `InternalScreenRotation`，HDMI 下强制 Vulkan 后端；
-  修正 Wiimote 配置模板落盘文件名（`WiimoteNew.ini`，原来误写到 `Wiimote.ini` 导致按键无效）。
-- **perfmax**：HDMI 模式跳过游戏加载画面（image-viewer/ffplay 与直出应用抢 DRM 会黑屏）。
-- **Dolphin**：Wiimote 的 A/B/1/2 按物理丝印映射（A→Button S、B→Button E、1→W、2→N）。
-- ES「选项」菜单新增「切换显示：HDMI 大屏 / 内屏」；`display-auto.service` 默认停用（手动切换）。
+- **内核**：rk628 的 HDMI 模式改由 cmdline `rk628_hdmi=1` 控制，不再需要
+  `-hdmi.dtb`；基础 DTS 统一改为 I2S1 M1。HDMI Image 从
+  `kernel_rk3562`（5.10.226，Linaro 6.3.1）重编。
+- **切换方式**：`display-mode {hdmi|panel}` 仍使用原机型 DTB，只改
+  `/boot/extlinux/extlinux.conf` 的 APPEND：
+  - HDMI：`rk628_hdmi=1 video=HDMI-A-1:<分辨率>e video=DSI-1:d fbcon=rotate:0`
+    可选 1080p / 720p / 720x480 / 640x480 / 1280x960 / 1600x1200
+  - 内屏：恢复 `conf.d/<dev>.conf` 原始参数
+  不复制 DTB、不覆盖槽文件、不写模式状态文件。
+- **HDMI 分辨率**：rk628 force 模式暴露 6 个 mode，ES 的 dArkOS3562 设置页
+  新增 `HDMI RESOLUTION` 子菜单；选择后由 `display-mode hdmi <mode>` 写入 extlinux 并重启。
+- **console_detect**：设备配置表新增 `hdmi_support` 字段（每个机型显式写 0/1），
+  `-H` 和 `-s` 的 `HDMI_SUPPORT` 直接取该字段；源码仍按启动配置里的
+  `rk628_hdmi=1` 在 HDMI 时把旋转置 0，并从 `video=HDMI-A-1:` 解析当前
+  HDMI 输出分辨率（`-r`/`-j`/`-s` 都返回该值；缺失时回退 1920x1080）。
+  只有一个二进制，没有包装或 `.real`。
+- **PPSSPP**：启动器用 `console_detect -o` 设置 `InternalScreenRotation`，不强制改图形后端。
+- **Dolphin**：仅修正 Wiimote 配置落盘文件名（`WiimoteNew.ini`）。
+- **手动切换**：命令为 `/usr/local/bin/display-switch`；ES 的 dArkOS3562 设置页
+  根据 `console_detect -H` 显示 `DISPLAY MODE` 入口（AIS 不显示）。真正切到 HDMI 前，
+  脚本再检查 `/sys/class/drm/card*-HDMI*`，不存在就提示无法切换。
+  切换时同步 `~/.asoundrc`（首次切 HDMI 前备份到 `~/.asoundrc.panel`，
+  HDMI 指向 rk628 dmix，内屏恢复该备份），不新增 systemd 服务或 udev 规则。

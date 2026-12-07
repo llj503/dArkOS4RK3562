@@ -1,0 +1,26 @@
+#!/bin/bash
+# Toggle between HDMI and internal panel mode. Invoked from the ES tools menu.
+SUPPORT=$(/usr/local/bin/console_detect -H 2>/dev/null)
+if [ "$SUPPORT" != "1" ]; then
+    echo "当前机型没有检测到 HDMI 输出。"
+    read -r -t 3 _ || true
+    exit 0
+fi
+
+if grep -q -- 'rk628_hdmi=1' /boot/extlinux/extlinux.conf 2>/dev/null; then
+    NEXT=panel
+    LABEL="internal panel"
+else
+    if ! ls /sys/class/drm/card*-HDMI* >/dev/null 2>&1; then
+        echo "当前机型未检测到 HDMI 输出，无法切换。"
+        read -r -t 3 _ || true
+        exit 0
+    fi
+    NEXT=hdmi
+    LABEL="HDMI"
+fi
+
+echo "Switching display to $LABEL and rebooting..."
+sudo /usr/local/bin/display-mode "$NEXT"
+sync
+sudo reboot
