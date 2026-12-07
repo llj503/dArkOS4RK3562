@@ -2888,7 +2888,11 @@
     <fullname>Movies</fullname>  
     <path>/roms/movies/</path>  
     <extension>.mp4 .MP4 .avi .AVI .mpeg .MPEG .mkv .MKV .mov .MOV</extension>  
-    <command>sudo perfmax %GOVERNOR% %ROM%; /usr/local/bin/mediaplayer.sh %ROM%; sudo perfnorm</command>  
+    <command>/usr/local/bin/videos.sh %EMULATOR% %ROM% %GOVERNOR%</command>
+    <emulators>
+      <emulator name="kodi"></emulator>
+      <emulator name="mediaplayer"></emulator>
+    </emulators>  
     <platform>videos</platform>  
     <theme>vhs</theme>  
     <manufacturer>Various</manufacturer>  

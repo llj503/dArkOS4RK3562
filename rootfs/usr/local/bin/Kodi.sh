@@ -56,7 +56,11 @@ fi
 # JSON-RPC TCP 固定 9090, 和 HTTP 的 services.webserverport (8081) 不是一个端口
 KODI_PORT=9090
 
-/opt/kodi/lib/kodi/kodi-gbm &
+if [[ -n "${1:-}" ]]; then
+  /opt/kodi/lib/kodi/kodi-gbm "$1" &
+else
+  /opt/kodi/lib/kodi/kodi-gbm &
+fi
 KODI_PID=$!
 
 # 语言包默认 disabled, Kodi 启动时会把 locale.language 重置回默认英文;
