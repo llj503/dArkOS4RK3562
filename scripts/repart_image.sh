@@ -17,6 +17,7 @@
 #   / p5 (原文件系统+卷标, 回填) -> 截回原镜像大小。
 #
 # 幂等: p3 已 >=256MiB 且 p4 已 >=11G 时只做 btrfs resize, 不碰分区表。
+#      F2FS 版本 (sync_image.sh --f2fs) 的 p4 不是 btrfs, 跳过 resize。
 # 用法: sudo ./scripts/repart_image.sh <img>
 # ============================================================
 set -euo pipefail
@@ -66,6 +67,7 @@ P3S="$(pstart 3)"; P3E="$(pend 3)"
 P4S="$(pstart 4)"; P4E="$(pend 4)"
 P5S="$(pstart 5)"; P5E="$(pend 5)"
 [[ -n "$P3S" && -n "$P4S" ]] || { echo "✗ 读不到 p3/p4 分区信息"; exit 1; }
+P4_TYPE="$(sudo blkid -s TYPE -o value "${LOOP}p4" 2>/dev/null || true)"
 
 IMG_SECTORS=$(( $(stat -c %s "$IMG") / SECTOR ))
 P3_MB=$(( (P3E - P3S + 1) * SECTOR / 1024 / 1024 ))
@@ -87,11 +89,13 @@ if [[ "$need_boot" == "no" && "$need_root" == "no" ]]; then
     sudo partprobe "$LOOP" || true; settle
     sudo mkfs.vfat -F 16 -n ROMS "${LOOP}p5" >/dev/null
   fi
-  echo "== 确保 rootfs 文件系统铺满"
-  sudo btrfs device scan --forget 2>/dev/null || true
-  sudo mount -t btrfs "${LOOP}p4" "$MNT_ROOT"
-  sudo btrfs filesystem resize max "$MNT_ROOT" >/dev/null
-  sudo umount "$MNT_ROOT"
+  if [[ "$P4_TYPE" == btrfs ]]; then
+    echo "== 确保 rootfs 文件系统铺满"
+    sudo btrfs device scan --forget 2>/dev/null || true
+    sudo mount -t btrfs "${LOOP}p4" "$MNT_ROOT"
+    sudo btrfs filesystem resize max "$MNT_ROOT" >/dev/null
+    sudo umount "$MNT_ROOT"
+  fi
   exit 0
 fi
 
@@ -177,15 +181,17 @@ sync
 sudo umount "$MNT_BOOT_NEW"
 
 # ---------- 重建 p4 并铺满文件系统 ----------
-echo "== 重建 p4: ${ROOT_TARGET_MB}MiB (btrfs, 数据已搬运)"
+echo "== 重建 p4: ${ROOT_TARGET_MB}MiB (${P4_TYPE:-btrfs}, 数据已搬运)"
 sudo parted -s "$LOOP" unit s mkpart primary "${NEW_P4_START}s" "${NEW_P4_END}s"
 sudo parted -s "$LOOP" name 4 rootfs >/dev/null 2>&1 || true
 sudo parted -s "$LOOP" set 4 msftdata on >/dev/null 2>&1 || true
 sudo partprobe "$LOOP" || true; settle
-sudo btrfs device scan --forget 2>/dev/null || true
-sudo mount -t btrfs "${LOOP}p4" "$MNT_ROOT"
-sudo btrfs filesystem resize max "$MNT_ROOT" >/dev/null
-sudo umount "$MNT_ROOT"
+if [[ "$P4_TYPE" == btrfs ]]; then
+  sudo btrfs device scan --forget 2>/dev/null || true
+  sudo mount -t btrfs "${LOOP}p4" "$MNT_ROOT"
+  sudo btrfs filesystem resize max "$MNT_ROOT" >/dev/null
+  sudo umount "$MNT_ROOT"
+fi
 
 # ---------- 重建 p5 ----------
 if [[ -n "${ROM_FS:-}" ]]; then

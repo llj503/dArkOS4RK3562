@@ -1,14 +1,14 @@
 rkbin_commit=7e437acd9d911085d2631eca91c196bc75ae28e0
-rkbin_source=/home/lcdyk/AveyondFly-u-boot/third_party/rkbin/rkbin-7e437acd9d911085d2631eca91c196bc75ae28e0.tar.gz
+rkbin_source=/home/lcdyk/3562.uboot/third_party/rkbin/rkbin-7e437acd9d911085d2631eca91c196bc75ae28e0.tar.gz
 defconfig=rk3562_defconfig
 cross_compile=/opt/toolchains/gcc-linaro-6.3.1-2017.05-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-
 ddr_source=/home/lcdyk/rkbin/bin/rk35/rk3562_ddr_920MHz_v1.10.bin
 loader_source=rk3562_spl_loader_v1.07.107.bin
-5486016191b27b5f39c2beb469ba395430f82b7a134c7177911c00fafc210924  /home/lcdyk/ds-build/uboot-charge-920/idblock.img
-a3960cc1f863af44afb0ebc1bbd335154161191c9c004beb7925611bd8adf03f  /home/lcdyk/ds-build/uboot-charge-920/rk3562-download-loader.bin
-021b9926e6b41d722aad1cf3e48390ffcf17986f5e59c17db655c7a57af794c8  /home/lcdyk/ds-build/uboot-charge-920/uboot.img
-bba250828df91e9e2aca59db750fc334d46457d4d7772e5d35c1f766349935dc  /home/lcdyk/ds-build/uboot-charge-920/rk3562-uboot-16m.bin
-43dad52cc1c57ac8f7690e8117da1df40b5a8ad146cc9c982e88ca90eff0d565  /home/lcdyk/ds-build/uboot-charge-920/u-boot-nodtb.bin
-e7ffa453e530d09e72c4042814ff0e90d97facacf66aa813fe384824d4c6caeb  /home/lcdyk/ds-build/uboot-charge-920/u-boot.dtb
-925c58e0324d68f63f15b2e85165c68d5bb11c144f71d6a30d2149f6267a93a0  /home/lcdyk/ds-build/uboot-charge-920/u-boot-spl.bin
-bb36fe9ef4214339012daa438e249116453c69de199a0ae37b888c7df57e2c34  /home/lcdyk/ds-build/uboot-charge-920/rk3562-ddr.bin
+4e514136f03bf4978d06220901f52372b02cbb5007ab27c98e54f992a16f3c18  /home/lcdyk/ds-build/uboot-charge-logo-920/idblock.img
+2494660a76d1e365f3733ef30c76f40c5e608780cf51ab55453297e90db9637c  /home/lcdyk/ds-build/uboot-charge-logo-920/rk3562-download-loader.bin
+aad55d15801551bc061ec21b9cc1d0c4fbf23a34d58f5d65faa66c774cd08b44  /home/lcdyk/ds-build/uboot-charge-logo-920/uboot.img
+0c8852cef25b3d8c4c9109f13d4013bead339924b02b78c50e4f40f4ec1a25bd  /home/lcdyk/ds-build/uboot-charge-logo-920/rk3562-uboot-16m.bin
+aa8b8ba5b96f2f9e5d3ed9a3c0be0f818afa2e0a1d15eda8816532e52ef69e73  /home/lcdyk/ds-build/uboot-charge-logo-920/u-boot-nodtb.bin
+e7ffa453e530d09e72c4042814ff0e90d97facacf66aa813fe384824d4c6caeb  /home/lcdyk/ds-build/uboot-charge-logo-920/u-boot.dtb
+dde15c12a0d9849f3742d083d9a108e70eb2b41d626efeda61934fbe29fa9514  /home/lcdyk/ds-build/uboot-charge-logo-920/u-boot-spl.bin
+bb36fe9ef4214339012daa438e249116453c69de199a0ae37b888c7df57e2c34  /home/lcdyk/ds-build/uboot-charge-logo-920/rk3562-ddr.bin

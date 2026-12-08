@@ -4,6 +4,7 @@ name: dArkOS3562 镜像构建
 #   - 手动触发, 勾选“发布”时创建 draft Release 并上传产物
 #   - 基线镜像不进仓库, 由 DARKOS_BASE_URL 指定的 Release/对象存储下载
 #   - 产物 xz 压缩, 超过 1900MiB 自动 7z 分卷 (GitHub Release 单文件 2GB 限制)
+#   - 默认只构建 btrfs 版本; 勾选 f2fs 时并行再构建一份 F2FS 版本 (产物名带 _f2fs)
 #
 # 仓库需要配置 (Settings → Secrets and variables → Actions → Variables):
 #   DARKOS_BASE_URL = 基线镜像下载地址 (支持 .7z.001 分卷 / .7z / .img.xz / .img)
@@ -16,6 +17,11 @@ on:
         description: '基线镜像 URL (留空使用仓库变量 DARKOS_BASE_URL)'
         required: false
         type: string
+      f2fs:
+        description: '额外并行构建 F2FS 版本 (默认的 btrfs 版本照常构建)'
+        required: false
+        type: boolean
+        default: false
       publish:
         description: '创建 draft Release 并上传镜像'
         required: false
@@ -59,10 +65,19 @@ jobs:
           fi
 
   build:
-    name: 构建完整镜像
+    name: 构建镜像 (${{ matrix.rootfs }})
     needs: guard
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
+    strategy:
+      # 默认只有 btrfs; 勾选 f2fs 后 btrfs 与 F2FS 各跑一个 job, 并行、互不等待
+      fail-fast: false
+      matrix:
+        rootfs: ${{ fromJSON(inputs.f2fs && '["btrfs", "f2fs"]' || '["btrfs"]') }}
+    env:
+      # F2FS 版本的工作副本与产物名都带 _f2fs 后缀, 避免和 btrfs 产物同名互相覆盖
+      SUFFIX: ${{ matrix.rootfs == 'f2fs' && '_f2fs' || '' }}
+      SYNC_ARGS: ${{ matrix.rootfs == 'f2fs' && '--ci --f2fs-only' || '--ci' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -80,13 +95,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             parted rsync xz-utils wget unzip p7zip-full \
-            btrfs-progs exfatprogs e2fsprogs dosfstools \
+            btrfs-progs exfatprogs e2fsprogs dosfstools f2fs-tools \
             util-linux kmod fdisk gdisk device-tree-compiler
+
+      - name: 准备 F2FS
+        if: matrix.rootfs == 'f2fs'
+        run: |
+          chmod +x scripts/*.sh
+          echo "runner 内核: $(uname -r)"
+          grep -E '^CONFIG_F2FS_FS(_COMPRESSION|_ZSTD)?=' "/boot/config-$(uname -r)" || true
+          # f2fs.ko 一般随 linux-modules 预装 (7.0 的 AWS 内核就是这样), 个别内核在
+          # linux-modules-extra-$(uname -r) 里; 缺了就试装同 ABI 的包, 不用重启。
+          if ! modinfo -k "$(uname -r)" f2fs >/dev/null 2>&1; then
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)" || true
+            sudo depmod -a "$(uname -r)"
+          fi
+          sudo modprobe f2fs 2>&1 || true
+          # 探针: 写一块数据、释放压缩预留后占用确实变小 (只看挂载成功会漏掉没编
+          # 压缩的内核)。F2FS_PROBE_DEBUG=1 让它把实测数值打进日志, 失败时也能看到原因。
+          sudo F2FS_PROBE_DEBUG=1 ./scripts/convert_f2fs.sh --supported || {
+            echo "::error::runner 内核 $(uname -r) 产不出压缩 f2fs (缺 f2fs.ko 或没编 CONFIG_F2FS_FS_COMPRESSION)"
+            exit 1
+          }
 
       - name: 检查源树关键文件
         run: |
           for f in boot/Image uboot/rk3562-uboot-16m.bin scripts/sync_image.sh \
-                   scripts/mount_arkos.sh scripts/repart_image.sh uboot/flash_uboot.sh \
+                   scripts/mount_arkos.sh scripts/repart_image.sh scripts/convert_f2fs.sh \
+                   scripts/f2fs.conf uboot/flash_uboot.sh \
                    rootfs/etc/emulationstation/es_systems.cfg; do
             [[ -f "$f" ]] || { echo "::error::缺少 $f"; exit 1; }
           done
@@ -104,7 +140,7 @@ jobs:
           echo "基线镜像: $BASE_URL"
           # 直接落成工作副本, sync_image.sh 就不会再复制一份 12G 镜像
           chmod +x scripts/ci_prepare_base.sh
-          ./scripts/ci_prepare_base.sh "$BASE_URL" dArkOS3562_work.img
+          ./scripts/ci_prepare_base.sh "$BASE_URL" "dArkOS3562_work${SUFFIX}.img"
           df -h /
 
       - name: 解压超大核心 (.so.xz)
@@ -119,8 +155,9 @@ jobs:
         run: |
           chmod +x scripts/*.sh uboot/flash_uboot.sh
           mkdir -p mnt
-          sudo ./scripts/sync_image.sh --ci
-          ls -lh dArkOS3562_work.img dArkOS3562_work.img.sha256
+          # shellcheck disable=SC2086
+          sudo ./scripts/sync_image.sh ${SYNC_ARGS}
+          ls -lh "dArkOS3562_work${SUFFIX}.img" "dArkOS3562_work${SUFFIX}.img.sha256"
           df -h /
 
       - name: 压缩并分卷
@@ -128,8 +165,8 @@ jobs:
           BUILD_DATE: ${{ needs.guard.outputs.build_date }}
         run: |
           set -euo pipefail
-          OUT="dArkOS3562_${BUILD_DATE}.img"
-          mv -f dArkOS3562_work.img "$OUT"
+          OUT="dArkOS3562_${BUILD_DATE}${SUFFIX}.img"
+          mv -f "dArkOS3562_work${SUFFIX}.img" "$OUT"
           XZ="${OUT}.xz"
           echo "== xz 压缩 (多线程)"
           xz -T0 -6 -k "$OUT"
@@ -143,7 +180,7 @@ jobs:
             7z a -v1900m -mx=0 "${XZ}.7z" "$XZ" >/dev/null
             rm -f "$XZ"
           fi
-          ls -lh dArkOS3562_${BUILD_DATE}* | head -20
+          ls -lh "dArkOS3562_${BUILD_DATE}${SUFFIX}"* | head -20
 
       - name: 上传 draft Release
         if: inputs.publish == true
@@ -152,7 +189,7 @@ jobs:
           BUILD_DATE: ${{ needs.guard.outputs.build_date }}
         run: |
           shopt -s nullglob
-          FILES=(dArkOS3562_${BUILD_DATE}.img.xz* )
+          FILES=(dArkOS3562_${BUILD_DATE}${SUFFIX}.img.xz* )
           [[ ${#FILES[@]} -gt 0 ]] || { echo "::error::没有产物"; exit 1; }
           gh release upload "dArkOS-${BUILD_DATE}" "${FILES[@]}" --clobber
           echo "已上传: ${FILES[*]}"
@@ -161,7 +198,7 @@ jobs:
         if: inputs.publish != true
         uses: actions/upload-artifact@v4
         with:
-          name: dArkOS3562-${{ needs.guard.outputs.build_date }}
+          name: dArkOS3562-${{ needs.guard.outputs.build_date }}${{ env.SUFFIX }}
           path: |
             dArkOS3562_*.img.xz*
           retention-days: 7
@@ -169,7 +206,7 @@ jobs:
       - name: 摘要
         run: |
           {
-            echo "### dArkOS3562 构建完成"
+            echo "### dArkOS3562 构建完成 (${{ matrix.rootfs }})"
             echo ""
             echo "| 文件 | 大小 |"
             echo "|---|---|"
