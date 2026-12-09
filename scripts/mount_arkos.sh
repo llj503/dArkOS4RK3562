@@ -13,8 +13,6 @@ set -euo pipefail
 # 分区不写死编号, 挂载时按 blkid 的 TYPE+LABEL 自动识别, 兼容:
 #   - 出厂镜像 (p5=FAT16) 与首启后重新导出的镜像 (p5=exFAT)
 #   - 旧 H700 布局 (p1=boot, p2=root, p3=roms)
-#   - F2FS 版本 (sync_image.sh --f2fs): p4 是带压缩的 f2fs, 读写挂载时带
-#     压缩参数, 同步进去的文件才会被压缩 (见 f2fs.conf)
 #
 # Usage:
 #   sudo ./mount_arkos.sh mount   /path/to/dArkOS_*.img
@@ -25,7 +23,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE_MNT="${ARKOS_MNT:-$SCRIPT_DIR/mnt}"
-. "$SCRIPT_DIR/scripts/f2fs.conf"
 STATE_FILE="$BASE_MNT/.arkos_loop"
 BOOT_MNT="$BASE_MNT/boot"
 ROOT_MNT="$BASE_MNT/root"
@@ -91,7 +88,7 @@ classify_partition() {
   part="${dev##*loop*p}"   # 分区号, 仅日志用
 
   case "$type" in
-    btrfs|ext4|f2fs)
+    btrfs|ext4)
       echo "root:$dev:$type"
       ;;
     exfat)
@@ -182,14 +179,12 @@ do_mount() {
     case "$root_fstype" in
       ext4) mount_if_not "$root_dev" "$ROOT_MNT" ext4 "ro" ;;
       btrfs) mount_if_not "$root_dev" "$ROOT_MNT" btrfs "ro" ;;
-      f2fs) mount_if_not "$root_dev" "$ROOT_MNT" f2fs "ro" ;;
       *) echo "Unsupported file system on root partition: $root_fstype" >&2; exit 1 ;;
     esac
   else
     case "$root_fstype" in
       ext4) mount_if_not "$root_dev" "$ROOT_MNT" ext4 ;;
       btrfs) mount_if_not "$root_dev" "$ROOT_MNT" btrfs ;;
-      f2fs) mount_if_not "$root_dev" "$ROOT_MNT" f2fs "$F2FS_MNT_OPTS" ;;
       *) echo "Unsupported file system on root partition: $root_fstype" >&2; exit 1 ;;
     esac
   fi

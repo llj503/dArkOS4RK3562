@@ -129,30 +129,6 @@ sudo ./scripts/sync_image.sh --release
 `dArkOS3562_YYYYMMDD.img` 与 `.sha256`。`DARKOS_BUILD_DATE=YYYYMMDD` 可复现日期；
 `--ci` 原地构建，不复制 12GB 镜像。
 
-**F2FS 版本**（可选）：rootfs 由 btrfs 转成带压缩的 F2FS（`scripts/f2fs.conf`），工作副本与
-发布镜像名带 `_f2fs` 后缀，源码树保持 btrfs 默认不变：
-
-```bash
-sudo ./scripts/sync_image.sh --f2fs       # btrfs + F2FS 两个版本
-sudo ./scripts/sync_image.sh --f2fs-only  # 只构建 F2FS 版本
-```
-
-- 构建机要能产出压缩 f2fs：装 `f2fs-tools`，且内核启用 `CONFIG_F2FS_FS_COMPRESSION`
-  （Ubuntu 的 azure/generic 内核有，WSL2 自带内核没有）。本地环境不支持时静默跳过，
-  默认 btrfs 版本照常构建；`--ci` 下直接报错
-- `boot/Image` 必须内建 F2FS（`CONFIG_F2FS_FS=y`、`F2FS_FS_COMPRESSION=y`、
-  `F2FS_FS_ZSTD=y`）：uInitrd 里没有模块可加载
-- `/etc/fstab`、`/boot/fstab.exfat` 与 `extlinux/conf.d/*.conf` 的 rootfs 类型在构建时
-  改写，不改源码树
-- **压缩的空间靠"释放"才省得出来**：这系内核写压缩文件时按原大小预留逻辑块。
-  构建时对 `/usr`、`/opt` 下的 ELF 文件（跳过 `/usr/local`、`/opt/system`，范围见
-  `f2fs.conf` 的 `F2FS_RELEASE_DIRS`）调用 `f2fs_io release_cblocks` 释放预留，
-  **这些文件从此只读**（原地改写会报 EPERM，整体替换不受影响）。其余文件保持
-  可写，压缩对它们不省空间
-- 设备上的 fstab 不带压缩参数（`F2FS_FSTAB_OPTS`）：运行时新写的文件压缩也不省空间，
-  只多出压缩开销；构建时压缩好的文件照常读取
-- CI：默认只构建 btrfs；勾选 `f2fs` 输入后并行再构建一份 F2FS 版本
-
 ### 烧录与首次开机
 
 - 用 dd / balenaEtcher 写入 SD 卡；**首启会重建 ROM 分区，刷机前备份 ROM/BIOS/存档**
@@ -165,7 +141,7 @@ sudo ./scripts/sync_image.sh --f2fs-only  # 只构建 F2FS 版本
 boot/      启动分区差异层（Image、hook.sh、DTB、extlinux）
 rootfs/    rootfs 差异层（/usr/local/bin、/opt、ES 配置等）
 uboot/     U-Boot 16MB blob 与刷写脚本
-scripts/   sync_image.sh / repart_image.sh / mount_arkos.sh / convert_f2fs.sh / CI 辅助
+scripts/   sync_image.sh / repart_image.sh / mount_arkos.sh / CI 辅助
 dtbtools/  PC 端 DTB 选择工具
 roms/      ROM 目录占位（实际 ROM 在设备 SD 卡）
 .github/   CI 工作流
@@ -300,35 +276,6 @@ state → write `dArkOS3562_YYYYMMDD.img` and `.sha256`. Use
 `DARKOS_BUILD_DATE=YYYYMMDD` to reproduce a date; `--ci` builds in place without copying
 the 12 GB image.
 
-**F2FS variant** (optional): the rootfs is converted from btrfs to compressed F2FS
-(`scripts/f2fs.conf`). The work copy and release image get a `_f2fs` suffix; the source
-tree stays on the btrfs default:
-
-```bash
-sudo ./scripts/sync_image.sh --f2fs       # btrfs + F2FS, both versions
-sudo ./scripts/sync_image.sh --f2fs-only  # F2FS only
-```
-
-- The build machine must be able to produce compressed f2fs: install `f2fs-tools` and
-  run a kernel with `CONFIG_F2FS_FS_COMPRESSION` (Ubuntu azure/generic kernels have it,
-  the stock WSL2 kernel does not). If the local machine cannot, the F2FS variant is
-  skipped silently and the default btrfs build carries on; under `--ci` it is an error
-- `boot/Image` must have F2FS built in (`CONFIG_F2FS_FS=y`, `F2FS_FS_COMPRESSION=y`,
-  `F2FS_FS_ZSTD=y`): there are no modules in uInitrd
-- The rootfs type in `/etc/fstab`, `/boot/fstab.exfat` and `extlinux/conf.d/*.conf` is
-  rewritten at build time; the source tree is not touched
-- **Compression only saves space after "releasing"**: this kernel family reserves the
-  original number of logical blocks for every compressed file it writes. At the end of
-  the build, ELF files under `/usr` and `/opt` (minus `/usr/local` and `/opt/system`,
-  see `F2FS_RELEASE_DIRS` in `f2fs.conf`) get `f2fs_io release_cblocks`, and **those
-  files become read-only** (writing them in place fails with EPERM; replacing them as
-  a whole is fine). Everything else stays writable and gains no space from compression
-- The on-device fstab carries no compression options (`F2FS_FSTAB_OPTS`): files written
-  at runtime would not save space either and only pay the compression cost; files
-  compressed at build time are read regardless of mount options
-- CI: builds btrfs only by default; tick the `f2fs` input to build an F2FS version in
-  parallel
-
 ### Flashing and first boot
 
 - Write the image with dd or balenaEtcher; **the first boot rebuilds the ROM partition, so back up ROMs/BIOS/saves first**
@@ -340,7 +287,7 @@ sudo ./scripts/sync_image.sh --f2fs-only  # F2FS only
 boot/      boot-partition diff layer (Image, hook.sh, DTB, extlinux)
 rootfs/    rootfs diff layer (/usr/local/bin, /opt, ES config, ...)
 uboot/     U-Boot 16 MB blob and flashing script
-scripts/   sync_image.sh / repart_image.sh / mount_arkos.sh / convert_f2fs.sh / CI helpers
+scripts/   sync_image.sh / repart_image.sh / mount_arkos.sh / CI helpers
 dtbtools/  PC-side DTB selection tool
 roms/      ROM directory placeholders (real ROMs live on the SD card)
 .github/   CI workflows

@@ -14,13 +14,6 @@
 #   sudo ./scripts/sync_image.sh                 # 同步到工作副本 (自动创建)
 #   sudo ./scripts/sync_image.sh /path/xx.img    # 同步到指定镜像 (基准除外)
 #   sudo ./scripts/sync_image.sh --release [img] # 同步后清理首启状态, 另存发布镜像
-#   sudo ./scripts/sync_image.sh --f2fs [img]    # 默认 btrfs 版本之外再构建一份 F2FS 版本
-#   sudo ./scripts/sync_image.sh --f2fs-only [img] # 只构建 F2FS 版本 (CI 并行 job 用)
-#
-# F2FS 版本: rootfs (p4) 由 btrfs 转成带压缩的 F2FS, 工作副本/发布镜像名加 _f2fs
-# 后缀, 源码树保持 btrfs 默认不变。构建机要能产出压缩 f2fs (f2fs-tools + 内核启用
-# CONFIG_F2FS_FS_COMPRESSION); 本地环境不支持时静默跳过, 默认 btrfs 版本照常,
-# --ci 下直接报错。
 #
 # 首启转正: 工作副本一旦被测试启动过 (.console/.quirks_applied 存在), 同步
 # 结束会自动把 boot/hook.sh 转正成 firstboot.sh 并删掉 hook.sh/expandtoexfat.sh,
@@ -32,66 +25,25 @@ BASE="$D/dArkOS_rg52mini_trixie_06242026.img"
 WORK="$D/dArkOS3562_work.img"
 # 版本号: 镜像名与 plymouth 标题共用同一日期, 可用 DARKOS_BUILD_DATE 固定复现
 BUILD_DATE="${DARKOS_BUILD_DATE:-$(date +%Y%m%d)}"
-. "$D/scripts/f2fs.conf"
 
 RELEASE=no
 CI=no
 IMG=""
-F2FS=no          # --f2fs: 默认 btrfs 版本之外再构建一份 F2FS 版本
-F2FS_ONLY=no     # --f2fs-only: 只构建 F2FS 版本
 for a in "$@"; do
   case "$a" in
     --release|-r) RELEASE=yes ;;
     --ci|-c) CI=yes ;;
-    --f2fs) F2FS=yes ;;
-    --f2fs-only) F2FS_ONLY=yes ;;
     *) IMG="$a" ;;
   esac
 done
 
-# --f2fs = 两个版本: 先按默认流程把 btrfs 工作副本构建完, 再回来构建 F2FS 版本。
-# 同步流程本身不按版本分叉, 这里去掉 --f2fs 重新调用自己一次跑 btrfs, 然后本进程
-# 按 --f2fs-only 继续。btrfs 构建失败会直接退出, 不会去建 F2FS。
-F2FS_IMG=""
-if [[ "$F2FS" == yes && "$F2FS_ONLY" == no ]]; then
-  F2FS_IMG="${IMG:-$WORK}"
-  F2FS_IMG="${F2FS_IMG%.img}_f2fs.img"
-  [[ "$F2FS_IMG" = /* ]] || F2FS_IMG="$D/$F2FS_IMG"
-  args=()
-  for a in "$@"; do [[ "$a" == --f2fs ]] || args+=("$a"); done
-  "$D/scripts/sync_image.sh" "${args[@]}"
-  F2FS_ONLY=yes
-fi
-
-F2FS_SUFFIX=""
-if [[ "$F2FS_ONLY" == yes ]]; then
-  F2FS_SUFFIX="_f2fs"
-  IMG="${F2FS_IMG:-${IMG:-$D/dArkOS3562_work_f2fs.img}}"
-  # 构建机不支持压缩 f2fs 时: 本地静默跳过 (不产出镜像, 不算失败); --ci 必须报错,
-  # 发布 Release 不能悄悄少一份。
-  if ! sudo "$D/scripts/convert_f2fs.sh" --supported; then
-    if [[ "$CI" == yes ]]; then
-      echo "✗ 构建机不支持压缩 F2FS: 需要 f2fs-tools (mkfs.f2fs/fsck.f2fs) 且内核启用 CONFIG_F2FS_FS_COMPRESSION"
-      exit 1
-    fi
-    echo "== 构建机不支持压缩 F2FS (缺 f2fs-tools 或内核没编 F2FS 压缩), 跳过 F2FS 版本: $IMG"
-    exit 0
-  fi
-  # 内核必须内建 F2FS 的 zstd 压缩 (uInitrd 里没有模块可加载)。这条报错字符串
-  # 只在 CONFIG_F2FS_FS_ZSTD 下编进 fs/f2fs/compress.c, 用它判断 Image。
-  if ! grep -q -a 'ZSTD_initCStream failed' "$D/boot/Image"; then
-    echo "✗ boot/Image 没有内建 F2FS zstd 压缩: 内核需打开 CONFIG_F2FS_FS=y、CONFIG_F2FS_FS_COMPRESSION=y、CONFIG_F2FS_FS_ZSTD=y 后重编"
-    exit 1
-  fi
-fi
-
 if [[ -z "$IMG" ]]; then
   IMG="$WORK"
-fi
-if [[ ! -f "$IMG" ]]; then
-  [[ -f "$BASE" ]] || { echo "基准镜像不存在: $BASE"; exit 1; }
-  echo "== 从基准创建工作副本 (基准不修改): $IMG"
-  cp --reflink=auto --sparse=always "$BASE" "$IMG"
+  if [[ ! -f "$IMG" ]]; then
+    [[ -f "$BASE" ]] || { echo "基准镜像不存在: $BASE"; exit 1; }
+    echo "== 从基准创建工作副本 (基准不修改): $IMG"
+    cp --reflink=auto --sparse=always "$BASE" "$IMG"
+  fi
 fi
 [[ "$IMG" = /* ]] || IMG="$D/$IMG"
 [[ -f "$IMG" ]] || { echo "镜像不存在: $IMG"; exit 1; }
@@ -114,22 +66,8 @@ sudo "$D/uboot/flash_uboot.sh" "$IMG"
 # rootfs(p4)->11G; ROM(p5) 占位到镜像尾部, 设备首启只扩 p5, 不再动 rootfs。
 sudo "$D/scripts/repart_image.sh" "$IMG"
 
-# F2FS 版本: repart 定尺之后把 btrfs 的 p4 转成 F2FS (已是 f2fs 则跳过)
-if [[ "$F2FS_ONLY" == yes ]]; then
-  sudo "$D/scripts/convert_f2fs.sh" "$IMG"
-fi
-
 sudo "$D/scripts/mount_arkos.sh" mount "$IMG" >/dev/null
 trap 'sudo "$D/scripts/mount_arkos.sh" unmount >/dev/null 2>&1' EXIT
-
-# 挂上来的 rootfs 要和构建的版本一致: F2FS 工作副本走默认流程会被写回 btrfs 的 fstab
-root_fstype="$(findmnt -no FSTYPE "$D/mnt/root" 2>/dev/null || true)"
-if [[ "$F2FS_ONLY" == yes ]]; then
-  [[ "$root_fstype" == f2fs ]] || { echo "✗ $IMG 的 rootfs 是 ${root_fstype:-未知}, 不是 F2FS"; exit 1; }
-elif [[ "$root_fstype" == f2fs ]]; then
-  echo "✗ $IMG 的 rootfs 是 F2FS, 请加 --f2fs-only"
-  exit 1
-fi
 
 # 基础镜像自带 mametiger_libretro.so (269MB), es_systems 里没有任何引用, 删掉腾空间
 sudo rm -f "$D/mnt/root/home/ark/.config/retroarch/cores/mametiger_libretro.so" \
@@ -365,37 +303,6 @@ for f in boot/Image boot/hook.sh root/usr/local/bin/console_detect root/opt/retr
   [[ -e "$D/mnt/$f" ]] && echo "✓ $f" || { echo "✗ $f 缺失!"; exit 1; }
 done
 
-# F2FS 分支: rootfs 的文件系统类型写在三处, 源码树保持 btrfs 默认, 这里按需改写。
-#   - /etc/fstab: 开机后 systemd-remount-fs 按它重挂 /。挂载参数取 F2FS_FSTAB_OPTS
-#     (f2fs.conf): 运行时新写的文件压缩也不省空间, 所以设备上默认不开压缩
-#   - /boot/fstab.exfat: 首启收尾时 expandtoexfat.sh 用它覆盖 /etc/fstab
-#   - extlinux/conf.d/*.conf: rootfstype= 由 initramfs 的 init 读取; dtbselector 把
-#     conf.d/<机型>.conf 原样复制成 extlinux.conf, 所以要改 conf.d 而不只是
-#     extlinux.conf。fsck.repair=yes 是 btrfs 的参数 (initramfs 里没有 fsck), 一并去掉。
-apply_f2fs_config() {
-  echo "== F2FS: 改写 fstab / extlinux 的 rootfs 类型"
-  local f
-  local fstab_re='s@^([^[:space:]]+[[:space:]]+/[[:space:]]+)btrfs[[:space:]]+[^[:space:]]+@\1f2fs '"${F2FS_FSTAB_OPTS}"'@'
-  for f in "$D/mnt/root/etc/fstab" "$D/mnt/boot/fstab.exfat"; do
-    [[ -f "$f" ]] || { echo "✗ 缺少 $f, 无法改写 rootfs 类型"; exit 1; }
-    sudo sed -i -E "$fstab_re" "$f"
-    sudo grep -qE "^[^[:space:]]+[[:space:]]+/[[:space:]]+f2fs[[:space:]]" "$f" \
-      || { echo "✗ $f 里没有找到 btrfs 根条目"; exit 1; }
-  done
-  for f in "$D"/mnt/boot/extlinux/conf.d/*.conf; do
-    [[ -f "$f" ]] || { echo "✗ boot 分区没有 extlinux/conf.d/*.conf"; exit 1; }
-    sudo sed -i -E 's/rootfstype=btrfs/rootfstype=f2fs/; s/[[:space:]]+fsck\.repair=yes//' "$f"
-    sudo grep -q 'rootfstype=f2fs' "$f" && ! sudo grep -qi 'btrfs' "$f" \
-      || { echo "✗ $f 改写失败"; exit 1; }
-  done
-}
-if [[ "$F2FS_ONLY" == yes ]]; then
-  # 内容都写完了: 释放 ELF 文件预留的压缩块 (空间到这里才真正省出来, 见 f2fs.conf),
-  # 并打印最终镜像的空间布局。之后不要再往 rootfs 里写 ELF 文件: 释放过的文件只读。
-  sudo "$D/scripts/convert_f2fs.sh" --release "$D/mnt/root"
-  apply_f2fs_config
-fi
-
 # 首启转正: 已扩容的工作副本 (.console/.quirks_applied = hook 跑过的痕迹)
 # 不需要再走 wrapper + expandtoexfat, 直接把 hook.sh 转正为 firstboot.sh,
 # 与设备上扩容成功后的终态一致 (expandtoexfat.sh 成功/失败分支都是
@@ -418,10 +325,7 @@ if [[ "$RELEASE" == "yes" || "$CI" == "yes" ]]; then
   sudo rm -f "$D/mnt/boot/.console" "$D/mnt/boot/.quirks_applied"
   # 默认语言英文: 清掉中文标记 (存在时 hook 会把 ES/RA/PPSSPP 切成中文)
   sudo rm -f "$D/mnt/boot/.cn"
-  # F2FS 版本的 conf.d 已在 apply_f2fs_config 里改写, 从镜像里取而不是源码树
-  conf_src="$D/boot/extlinux/conf.d/rg52mini.conf"
-  [[ "$F2FS_ONLY" == yes ]] && conf_src="$D/mnt/boot/extlinux/conf.d/rg52mini.conf"
-  sudo cp "$conf_src" "$D/mnt/boot/extlinux/extlinux.conf"
+  sudo cp "$D/boot/extlinux/conf.d/rg52mini.conf" "$D/mnt/boot/extlinux/extlinux.conf"
   sync
 fi
 
@@ -429,7 +333,7 @@ sudo "$D/scripts/mount_arkos.sh" unmount >/dev/null
 trap - EXIT
 
 if [[ "$RELEASE" == "yes" && "$CI" == "no" ]]; then
-  out="$D/dArkOS3562_${BUILD_DATE}${F2FS_SUFFIX}.img"
+  out="$D/dArkOS3562_${BUILD_DATE}.img"
   echo "== 复制发布镜像: $out"
   cp --reflink=auto --sparse=always "$IMG" "$out"
   sha256sum "$out" > "$out.sha256"
