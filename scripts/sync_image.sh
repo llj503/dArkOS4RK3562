@@ -205,10 +205,6 @@ sudo chmod -R 777 "$D/mnt/boot" 2>/dev/null || true
 # 早期单独生成的 rk3562-charge*.dtb 不再需要, 从镜像里清掉
 sudo rm -f "$D/mnt/boot"/rk3562-charge*.dtb
 
-# 原厂关机充电用的 battery_*.bmp (battery_0..5 / battery_fail) 构建后不再需要,
-# 目前的关机充电与开机 logo 都不引用它们, 从镜像 boot 分区清掉
-sudo rm -f "$D/mnt/boot"/battery_*.bmp
-
 echo "== 同步 rootfs"
 # /etc 是系统配置: 属主 root, 权限按源树 (es_systems.cfg 644 等静态件 root:root);
 # es_input.cfg 是 ES 运行时可写文件, 原厂归 ark, 排除避免覆盖
