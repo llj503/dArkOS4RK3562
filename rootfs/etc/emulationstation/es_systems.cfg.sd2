@@ -1404,7 +1404,7 @@
           <core>tgbdual</core>  
           <core>vbam</core>  
           <core>bsnes</core>  
-          <core>armgba</core> 
+          <core>arq_gba</core> 
         </cores> 
       </emulator>  
       <emulator name="mednafen"> 
@@ -1438,7 +1438,7 @@
           <core>tgbdual</core>  
           <core>vbam</core>  
           <core>bsnes</core>  
-          <core>armgba</core> 
+          <core>arq_gba</core> 
         </cores> 
       </emulator>  
       <emulator name="mednafen"> 
@@ -1465,14 +1465,14 @@
     <emulators> 
       <emulator name="retroarch32"> 
         <cores> 
-          <core>armgba</core>  
+          <core>arq_gba</core>  
           <core>gpsp_ezode_mod</core>  
           <core>gpsp</core> 
         </cores> 
       </emulator>  
       <emulator name="retroarch"> 
         <cores> 
-          <core>armgba</core>  
+          <core>arq_gba</core>  
           <core>gpsp_ezode_mod</core>  
           <core>mgba_rumble</core>  
           <core>mgba</core>  
