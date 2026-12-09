@@ -192,9 +192,9 @@
     <emulators> 
       <emulator name="retroarch32"> 
         <cores> 
-          <core>fbneo_32b</core>  
+          <core>fbneo</core>  
           <core>fbalpha2012_32b</core>  
-          <core>mame2003_plus_32b</core>  
+          <core>mame2003_plus</core>  
           <core>nebularm_legacy_32b</core>  
           <core>nebularm_32b</core> 
         </cores> 
@@ -229,7 +229,7 @@
           <core>fbalpha2016</core>  
           <core>fbalpha2018</core>  
           <core>fbalpha2012_32b</core>  
-          <core>fbneo_32b</core> 
+          <core>fbneo</core> 
         </cores> 
       </emulator> 
     </emulators>  
@@ -433,7 +433,7 @@
       <emulator name="retroarch32"> 
         <cores> 
           <core>mame2003</core>  
-          <core>mame2003_plus_32b</core> 
+          <core>mame2003_plus</core> 
         </cores> 
       </emulator> 
     </emulators>  
@@ -1046,7 +1046,7 @@
       <emulator name="retroarch32"> 
         <cores> 
           <core>fbneo_plus</core>  
-          <core>fbneo_32b</core> 
+          <core>fbneo</core> 
         </cores> 
       </emulator> 
     </emulators>  
