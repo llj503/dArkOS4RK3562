@@ -215,7 +215,6 @@
     <emulators> 
       <emulator name="retroarch"> 
         <cores> 
-          <core>fbneo_plus</core>  
           <core>fbneo</core>  
           <core>km_fbneo_xtreme_amped</core>  
           <core>fbalpha2012</core>  
@@ -225,7 +224,6 @@
       </emulator>  
       <emulator name="retroarch32"> 
         <cores> 
-          <core>fbneo_plus</core>  
           <core>fbalpha2016</core>  
           <core>fbalpha2018</core>  
           <core>fbalpha2012_32b</core>  
@@ -453,16 +451,14 @@
       <emulator name="retroarch"> 
         <cores> 
           <core>mame2010</core>  
-          <core>mame2015</core>  
-          <core>mame2016</core>  
+          <core>mame2009</core>  
           <core>mame</core> 
         </cores> 
       </emulator>  
       <emulator name="retroarch32"> 
         <cores> 
           <core>mame2010</core>  
-          <core>mame2015</core>  
-          <core>mame2016</core> 
+          <core>mame2009</core> 
         </cores> 
       </emulator> 
     </emulators>  
@@ -1039,13 +1035,11 @@
     <emulators> 
       <emulator name="retroarch"> 
         <cores> 
-          <core>fbneo_plus</core>  
           <core>fbneo</core> 
         </cores> 
       </emulator>  
       <emulator name="retroarch32"> 
         <cores> 
-          <core>fbneo_plus</core>  
           <core>fbneo</core> 
         </cores> 
       </emulator> 
@@ -2096,10 +2090,10 @@
     <extension>.chd .CHD .cso .CSO .iso .ISO .pbp .PBP</extension>  
     <command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/ppsspp.sh %EMULATOR% %ROM%; sudo perfnorm</command>  
     <emulators> 
-      <emulator name="standalone"></emulator>
       <emulator name="standalone-vulkan"></emulator>
-      <emulator name="standalone-2021"></emulator> 
+      <emulator name="standalone"></emulator>
       <emulator name="standalone-2021-vulkan"></emulator> 
+      <emulator name="standalone-2021"></emulator> 
       <emulator name="retroarch"></emulator>
     </emulators>  
     <platform>psp</platform>  
