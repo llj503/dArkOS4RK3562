@@ -192,6 +192,7 @@
     <emulators> 
       <emulator name="retroarch"> 
         <cores> 
+          <core>hbneo</core>
           <core>hbmame</core> 
         </cores> 
       </emulator>  
@@ -3146,6 +3147,7 @@
     <emulators> 
       <emulator name="retroarch"> 
         <cores> 
+          <core>hbneo</core>
           <core>hbmame</core> 
         </cores> 
       </emulator>  
