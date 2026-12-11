@@ -190,8 +190,14 @@
     <extension>.zip .ZIP .7z .7Z .cue .CUE</extension>  
     <command>sudo perfmax %EMULATOR% %CORE%; nice -n -19 /usr/local/bin/%EMULATOR% -L /home/ark/.config/%EMULATOR%/cores/%CORE%_libretro.so %ROM%; sudo perfnorm</command>  
     <emulators> 
+      <emulator name="retroarch"> 
+        <cores> 
+          <core>hbmame</core> 
+        </cores> 
+      </emulator>  
       <emulator name="retroarch32"> 
         <cores> 
+          <core>hbmame</core> 
           <core>fbneo</core>  
           <core>fbalpha2012_32b</core>  
           <core>mame2003_plus</core>  
