@@ -10,6 +10,7 @@ ppsspp_display_mode_rotation() {
 }
 
 directory=$(dirname "$2" | cut -d "/" -f2)
+audio_path=$(amixer -c 0 sget 'Playback Path' 2>/dev/null | sed -n "s/.*Item0: '\([^']*\)'.*/\1/p")
 
 if [[ ! -d "/$directory/psp/ppsspp" ]]; then
     cp -rf /opt/ppsspp/backupforromsfolder/ppsspp /$directory/psp
@@ -88,8 +89,8 @@ else
   sudo kill -9 $(pidof watchpsp.sh)
 fi
 
-# Restore RK817 codec state after emulator exit — PPSSPP can leave the
-# audio path in a bad state.  Playback Path=HP is required for the external
-# speaker amplifier, Resume Path=ON ensures the codec restores after sleep.
-amixer -q sset 'Playback Path' HP 2>/dev/null
+# Restore the codec path captured before launch: NGP45HT uses SPK for its
+# speaker, while RG52 Mini's amplifier needs HP.  Resume Path=ON ensures the
+# codec restores after sleep.
+[ -n "$audio_path" ] && amixer -q sset 'Playback Path' "$audio_path" 2>/dev/null
 amixer -q sset 'Resume Path' ON 2>/dev/null
